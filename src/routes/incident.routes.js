@@ -23,6 +23,7 @@ const router = Router();
 
 // All incident endpoints require authentication
 router.use(
+    ['/incidents', '/incident-mappings', '/incident-history'],
     authenticate,
     authorize('ADMIN', 'USER', 'VENDOR')
 );

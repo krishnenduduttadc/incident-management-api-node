@@ -18,7 +18,11 @@ import {
 } from '../middleware/auth.js';
 
 const router = Router();
-router.use(authenticate, authorize('ADMIN'));
+router.use(
+    ['/incident-statuses', '/incident-types', '/users', '/vendors'],
+    authenticate,
+    authorize('ADMIN')
+);
 
 // GET /api/incident-statuses?page=1&per_page=20
 router.get('/incident-statuses', async (req, res, next) => {
