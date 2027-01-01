@@ -1102,11 +1102,17 @@ router.patch(
             const newStatus = statusResult.rows[0];
 
             // Lock the mapping and get its current status.
+            // Lock the mapping and get its current status.
             const mappingResult = await client.query(
-                `SELECT id, incident_status_id
-                 FROM incident_mapping
-                 WHERE incident_id = $1
-                 FOR UPDATE`,
+                `SELECT
+                    im.id,
+                    im.incident_status_id,
+                    s.status_code
+                FROM incident_mapping im
+                JOIN incident_status s
+                    ON s.id = im.incident_status_id
+                WHERE im.incident_id = $1
+                FOR UPDATE OF im`,
                 [incidentId]
             );
 
@@ -1125,6 +1131,41 @@ router.patch(
 
                 return res.status(409).json({
                     error: 'Incident already has this status'
+                });
+            }
+            // Allowed status transitions.
+            const allowedTransitions = {
+                OPEN: ['ASSIGNED'],
+                ASSIGNED: ['IN_PROGRESS', 'OPEN'],
+                IN_PROGRESS: ['PENDING', 'RESOLVED'],
+                PENDING: ['IN_PROGRESS', 'RESOLVED'],
+                RESOLVED: ['CLOSED', 'REOPENED'],
+                CLOSED: ['REOPENED'],
+                REOPENED: ['ASSIGNED', 'IN_PROGRESS']
+            };
+
+            // Vendors can only start work, mark pending or resolve.
+            if (
+                req.auth.role === 'VENDOR' &&
+                !['IN_PROGRESS', 'PENDING', 'RESOLVED'].includes(newStatus.status_code)
+            ) {
+                await client.query('ROLLBACK');
+
+                return res.status(403).json({
+                    error: 'Vendor is not allowed to set this status'
+                });
+            }
+
+            // Validate the requested transition.
+            const currentStatus = mapping.status_code;
+            const permittedStatuses = allowedTransitions[currentStatus] || [];
+
+            if (!permittedStatuses.includes(newStatus.status_code)) {
+                await client.query('ROLLBACK');
+
+                return res.status(409).json({
+                    error: 'Invalid status transition',
+                    details: `Cannot change status from ${currentStatus} to ${newStatus.status_code}`
                 });
             }
 
