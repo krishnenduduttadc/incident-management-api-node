@@ -1,0 +1,176 @@
+
+users ------------------+
+                        |
+                        v
+                 auth_credentials
+                        |
+                        v
+                  refresh_tokens
+
+vendors ---------------+
+
+
+
+
+
+
+
+Client
+  |
+  | Authorization: Bearer JWT
+  v
+authenticate
+  |
+  | Invalid token? ------> 401
+  |
+  | Valid token
+  v
+authorize('ADMIN')
+  |
+  | Wrong role? ---------> 403
+  |
+  | Correct role
+  v
+Controller / Route
+  |
+  v
+Response
+
+
+
+
+
+
+
+
+
+
+
+
+
+Client
+  |
+  | Login with password
+  v
+Server generates refresh token
+  |
+  +---- Sends original token to client
+  |
+  +---- Stores SHA-256 hash in PostgreSQL
+              |
+              v
+         refresh_tokens
+
+
+
+
+
+
+Client sends old refresh token
+          |
+          v
+Server hashes token
+          |
+          v
+Find valid token in PostgreSQL
+          |
+          v
+Lock token row
+          |
+          v
+Revoke old token
+          |
+          v
+Generate new access + refresh tokens
+          |
+          v
+Store new refresh token hash
+          |
+          v
+COMMIT transaction
+          |
+          v
+Return new tokens to client
+
+
+
+
+
+
+
+
+
+
+
+
+Client
+  |
+  | POST /api/auth/logout
+  | Sends refresh token
+  v
+Server hashes refresh token
+  |
+  v
+Find matching token in PostgreSQL
+  |
+  v
+Set revoked_at = CURRENT_TIMESTAMP
+  |
+  v
+Return logout response
+
+
+
+
+
+
+
+
+
+HTTP Request
+    |
+    v
+authenticate
+    |
+    | Missing/invalid/expired JWT
+    +--------------------> 401 Unauthorized
+    |
+    v
+authorize('ADMIN')
+    |
+    | USER or VENDOR
+    +--------------------> 403 Forbidden
+    |
+    v
+Master-data route
+    |
+    v
+PostgreSQL
+
+
+
+
+POST /api/incidents
+        |
+        v
+    BEGIN
+        |
+        v
+ INSERT incident
+        |
+        v
+ INSERT incident_mapping
+        |
+        v
+ INSERT incident_history
+        |
+        v
+     COMMIT
+        |
+        v
+   HTTP 201 Created
+
+If any operation fails:
+        |
+        v
+     ROLLBACK
