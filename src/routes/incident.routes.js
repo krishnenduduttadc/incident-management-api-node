@@ -404,8 +404,33 @@ router.post(
                 }
             });
 
-        } catch (error) {
+               } catch (error) {
             await client.query('ROLLBACK').catch(() => {});
+
+            // Handle foreign-key constraint violations
+            if (error.code === '23503') {
+
+                if (error.constraint === 'incident_incident_type_id_fkey') {
+                    return res.status(400).json({
+                        error: 'Invalid incident type',
+                        details: [{
+                            field: 'incident_type_id',
+                            message: 'Incident type does not exist'
+                        }]
+                    });
+                }
+
+                if (error.constraint === 'incident_mapping_incident_status_id_fkey') {
+                    return res.status(400).json({
+                        error: 'Invalid incident status',
+                        details: [{
+                            field: 'initial_status_id',
+                            message: 'Incident status does not exist'
+                        }]
+                    });
+                }
+            }
+
             next(error);
 
         } finally {
