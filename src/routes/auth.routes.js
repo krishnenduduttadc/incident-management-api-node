@@ -3,7 +3,11 @@ import { Router } from 'express';
 import { pool } from '../config/db.js';
 
 import { validate } from '../middleware/validate.js';
-import { verifyPassword } from '../utils/password.js';
+// import { verifyPassword } from '../utils/password.js';
+import {
+    hashPassword,
+    verifyPassword
+} from '../utils/password.js';
 import { generateAccessToken } from '../utils/jwt.js';
 
 import {
