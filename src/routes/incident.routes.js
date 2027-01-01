@@ -754,7 +754,7 @@ router.get(
 
 router.put(
     '/incidents/:id/assignment',
-    authorize('ADMIN'),
+    authorize('ADMIN', 'USER'),
     validate(assignIncidentSchema),
     async (req, res, next) => {
         const client = await pool.connect();
