@@ -3,7 +3,7 @@ import app from './app.js';
 import { config } from './config/env.js';
 import { pool } from './config/db.js';
 
-const server = app.listen(config.port, () => {
+const server = app.listen(config.port, '127.0.0.1', () => {
     console.log(
         `Incident Management API running on port ${config.port}`
     );
